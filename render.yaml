@@ -1,0 +1,28 @@
+# Reviewable deployment configuration. Applying this creates paid resources.
+# Actual hostname availability is determined by Render; no custom domain is assumed.
+services:
+  - type: web
+    name: welove
+    runtime: docker
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /login.html
+    disk:
+      name: welove-private-data
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PRIVATE_DIR
+        value: /var/data/private
+      - key: JOURNAL_INITIAL_PASSWORD
+        sync: false
+      - key: JOURNAL_BOOTSTRAP_URL
+        sync: false
+      - key: JOURNAL_BOOTSTRAP_SHA256
+        sync: false

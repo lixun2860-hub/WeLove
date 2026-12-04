@@ -1,0 +1,23 @@
+# Keep the build context code-only even when built from the user's working copy.
+*
+!Dockerfile
+!package.json
+!requirements-media.txt
+!index.html
+!login.html
+!login.css
+!styles.css
+!favicon.svg
+!js/
+!js/*.js
+!server/
+!server/*.mjs
+!assets/
+!assets/*.css
+!assets/*.txt
+!scripts/
+!scripts/cloud-start.mjs
+!scripts/convert-media.py
+!scripts/photo_metadata.py
+!scripts/restore-archive.mjs
+!scripts/restore-archive.py

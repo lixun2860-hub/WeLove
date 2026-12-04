@@ -1,0 +1,20 @@
+name: Validate private journal server
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Run tests
+        run: npm test
+      - name: Build authenticated server package
+        run: npm run build
+      - name: Verify no private data was packaged
+        run: test ! -e dist/.private && test -f dist/server/app.mjs && test -f dist/scripts/serve.mjs

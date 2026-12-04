@@ -1,0 +1,8 @@
+Nearby place labels use the GeoNames cities15000 gazetteer, downloaded 2026-12-04.
+Source: https://download.geonames.org/export/dump/cities15000.zip
+Data documentation: https://download.geonames.org/export/dump/readme.txt
+Copyright GeoNames contributors. Licensed under Creative Commons Attribution 4.0:
+https://creativecommons.org/licenses/by/4.0/
+Adaptation: local nearest populated-place matching within 50 km, labelled "附近".
+These labels are approximate nearby place names, not verified shooting addresses.
+No private GPS coordinates were sent to GeoNames or another external service.

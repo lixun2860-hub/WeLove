@@ -1,0 +1,17 @@
+{
+  "name": "our-little-days",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "两个人的生活手账：Moment、照片、纪念日和愿望。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "init:accounts": "node scripts/init-accounts.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

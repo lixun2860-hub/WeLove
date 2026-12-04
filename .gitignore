@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.private/
+uploads/
+media/
+accounts.json
+journal.json
+assets/photos/*
+assets/live/*
+.qa/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+# Browser-exported backups are personal data, not source files.
+*backup*.json
+*备份*.json
