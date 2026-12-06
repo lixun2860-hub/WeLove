@@ -1,3 +1,7 @@
+# 当前版本：GitHub Pages 加密静态版
+
+默认 `npm run build` / `npm start` 现在使用无后端版本，详见 [PAGES.md](PAGES.md)。下面的私有服务说明作为旧版参考。
+
 # 恋恋日记 · 两个人的小窝
 
 一份只给两个人看的生活手账：专属登录、共同保存的 Moment、时光时间线、照片与 Live Photo、纪念日、生日仪式和心愿清单。当前本地版可用，WeLove 云端部署配置与迁移方式见 [DEPLOYMENT.md](DEPLOYMENT.md)；配置准备不代表网站已经上线。

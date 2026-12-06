@@ -8,10 +8,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node scripts/serve.mjs",
-    "dev": "node scripts/serve.mjs",
-    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve-pages.mjs",
+    "dev": "node scripts/serve-pages.mjs",
+    "build": "node scripts/build-pages.mjs",
     "init:accounts": "node scripts/init-accounts.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "start:private": "node scripts/serve.mjs",
+    "build:private": "node scripts/build.mjs"
   }
 }

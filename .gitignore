@@ -21,3 +21,5 @@ __pycache__/
 # Browser-exported backups are personal data, not source files.
 *backup*.json
 *备份*.json
+
+dist-pages/
