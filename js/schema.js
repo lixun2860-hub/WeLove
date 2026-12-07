@@ -118,6 +118,16 @@ function optionalDimension(value, path) {
   return value;
 }
 
+function authorFields(entry, path) {
+  const result = {};
+  if (entry.createdBy !== undefined) {
+    if (!['wwb', 'wsy', 'admin'].includes(entry.createdBy)) invalid(`${path}.createdBy 不是有效的小窝身份`);
+    result.createdBy = entry.createdBy;
+  }
+  if (entry.createdAt !== undefined) result.createdAt = capturedAt(entry.createdAt, `${path}.createdAt`);
+  return result;
+}
+
 /** Validate and return a clean, independent object with only recognized fields. */
 export function validateBackup(data) {
   record(data, '根节点');
@@ -141,6 +151,7 @@ export function validateBackup(data) {
         category: text(entry.category, `${path}.category`, 30),
         photos: list(entry.photos, `${path}.photos`, 12, imageSource, false),
         liked: bool(entry.liked, `${path}.liked`),
+        ...authorFields(entry, path),
       };
       for (const [field, maxLength] of [['mood', 30], ['weather', 30], ['location', 160]]) {
         if (entry[field] !== undefined) result[field] = text(entry[field], `${path}.${field}`, maxLength, true);
@@ -171,6 +182,7 @@ export function validateBackup(data) {
       const result = {
         id: id(entry.id, `${path}.id`),
         src: imageSource(entry.src, `${path}.src`),
+        ...authorFields(entry, path),
         title: text(entry.title, `${path}.title`, 100),
         date: date(entry.date, `${path}.date`),
         category: text(entry.category, `${path}.category`, 30),

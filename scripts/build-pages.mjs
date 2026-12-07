@@ -3,11 +3,13 @@ import {resolve,relative,extname} from 'node:path';
 import {randomBytes,createCipheriv,pbkdf2Sync,randomUUID} from 'node:crypto';
 import {validateBackup} from '../js/schema.js';
 const root=await realpath(new URL('..',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const uiOnly=process.argv.includes('--ui-only');
 const out=resolve(root,'dist-pages');await mkdir(out,{recursive:true});
 // Never clean or copy the original private data; output is an allowlist only.
-if((await readdir(out)).length){if(await realpath(out)!==resolve(root,'dist-pages'))throw new Error('输出目录不安全');try{await readFile(resolve(out,'.welove-build'));}catch{throw new Error('dist-pages 不是已标记的构建目录，拒绝覆盖。');}await rm(out,{recursive:true});await mkdir(out);}
+if((await readdir(out)).length){if(await realpath(out)!==resolve(root,'dist-pages'))throw new Error('输出目录不安全');try{await readFile(resolve(out,'.welove-build'));}catch{throw new Error('dist-pages 不是已标记的构建目录，拒绝覆盖。');}if(!uiOnly){await rm(out,{recursive:true});await mkdir(out);}}
 const privateFile=resolve(root,'.private/pages-key.json');let credentials;
 try{credentials=JSON.parse(await readFile(privateFile,'utf8'));}catch(e){if(e.code!=='ENOENT')throw e;if(!process.env.WELOVE_PASSWORD)throw new Error('首次构建请在本机通过 WELOVE_PASSWORD 设置暗号。');credentials={secret:randomBytes(32).toString('base64url'),salt:randomBytes(16).toString('base64'),password:process.env.WELOVE_PASSWORD};await writeFile(privateFile,JSON.stringify(credentials),{mode:0o600});}
+if(uiOnly){const meta=JSON.parse(await readFile(resolve(out,'vault.json'),'utf8'));if(meta.salt!==credentials.salt)throw new Error('已发布相册的密钥配置不匹配');await readFile(resolve(out,'vault/index.bin'));}
 const key=pbkdf2Sync(`${credentials.secret}:${credentials.password}`,Buffer.from(credentials.salt,'base64'),310000,32,'sha256');
 const encrypt=bytes=>{const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key,iv);return Buffer.concat([iv,c.update(bytes),c.final(),c.getAuthTag()]);};
 for(const file of ['index.html','login.html','login.css','styles.css','favicon.svg','js'])await cp(resolve(root,file),resolve(out,file),{recursive:true});
@@ -19,9 +21,9 @@ const original=JSON.parse(await readFile(resolve(root,'.private/journal.json'),'
 const state=validateBackup(original.state),sources=new Set();
 state.photos.forEach(p=>['src','thumbnail','liveVideo'].forEach(k=>{if(p[k])sources.add(p[k]);}));state.moments.forEach(m=>m.photos.forEach(p=>sources.add(p)));
 const media={};await mkdir(resolve(out,'vault'),{recursive:true});let total=0;
-for(const src of sources){if(src.startsWith('data:'))continue;const path=resolve(root,src.startsWith('media/')?'.private/'+src:src);const rel=relative(root,path);if(rel.startsWith('..')||rel.startsWith('.private/')&&!src.startsWith('media/'))throw new Error('Invalid source');const bytes=await readFile(path),file=`vault/${randomUUID()}.bin`;await writeFile(resolve(out,file),encrypt(bytes));media[src]={file,type:extname(src)==='.mp4'?'video/mp4':extname(src)==='.webm'?'video/webm':extname(src)==='.jpg'?'image/jpeg':`image/${extname(src).slice(1)}`};total+=bytes.length;}
-await writeFile(resolve(out,'vault/index.bin'),encrypt(Buffer.from(JSON.stringify({state,media}))));
-await writeFile(resolve(out,'vault.json'),JSON.stringify({version:1,salt:credentials.salt}));
+if(!uiOnly) for(const src of sources){if(src.startsWith('data:'))continue;const path=resolve(root,src.startsWith('media/')?'.private/'+src:src);const rel=relative(root,path);if(rel.startsWith('..')||rel.startsWith('.private/')&&!src.startsWith('media/'))throw new Error('Invalid source');const bytes=await readFile(path),file=`vault/${randomUUID()}.bin`;await writeFile(resolve(out,file),encrypt(bytes));media[src]={file,type:extname(src)==='.mp4'?'video/mp4':extname(src)==='.webm'?'video/webm':extname(src)==='.jpg'?'image/jpeg':`image/${extname(src).slice(1)}`};total+=bytes.length;}
+if(!uiOnly) await writeFile(resolve(out,'vault/index.bin'),encrypt(Buffer.from(JSON.stringify({state,media}))));
+if(!uiOnly) await writeFile(resolve(out,'vault.json'),JSON.stringify({version:1,salt:credentials.salt}));
 let app=await readFile(resolve(out,'js/app.js'),'utf8');
 app=app.replace('getSession, uploadMedia','getSession, uploadMedia, logout');
 const start=app.indexOf("    const current = await getSession();",app.indexOf("action === 'logout'"));const end=app.indexOf('    state = null;',start);if(start<0||end<0)throw new Error('logout patch failed');app=app.slice(0,start)+'    await logout();\n'+app.slice(end);
@@ -35,5 +37,5 @@ app=app.replaceAll('mov|mp4','mov|mp4|webm');
 await writeFile(resolve(out,'js/app.js'),app);
 for(const file of ['index.html','login.html']){let html=await readFile(resolve(out,file),'utf8');html=html.replace('<head>','<head>\n<meta name="robots" content="noindex,nofollow,noarchive">\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; media-src \'self\' data: blob:; connect-src \'self\' data:; worker-src \'self\'; object-src \'none\'; base-uri \'self\'; form-action \'self\'">');await writeFile(resolve(out,file),html);}
 await writeFile(resolve(out,'.welove-build'),'encrypted-static-v1');await writeFile(resolve(out,'.nojekyll'),'');await writeFile(resolve(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
-await writeFile(resolve(root,'.private/pages-access.txt'),`专属解锁链接（请勿公开）\nhttps://lixun2860-hub.github.io/WeLove/login.html#key=${credentials.secret}\n账号 wwb / wsy，暗号请使用你们约定的密码\n`);
-console.log(JSON.stringify({photos:state.photos.length,live:state.photos.filter(p=>p.liveVideo).length,moments:state.moments.length,encryptedFiles:sources.size,MB:(total/1024/1024).toFixed(1)}));
+await writeFile(resolve(root,'.private/pages-access.txt'),`专属解锁链接（请勿公开）\nhttps://lixun2860-hub.github.io/WeLove/login.html#key=${credentials.secret}\n账号 wwb / wsy / admin，暗号请使用你们约定的密码\n`);
+console.log(JSON.stringify({photos:state.photos.length,live:state.photos.filter(p=>p.liveVideo).length,moments:state.moments.length,encryptedFiles:sources.size,uiOnly,MB:(total/1024/1024).toFixed(1)}));
