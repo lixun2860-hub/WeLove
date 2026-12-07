@@ -4,6 +4,14 @@ import {read,write,entries} from './db.js';
 import {seal,open} from './crypto.js';
 export {validateBackup,logout};
 export const getSession=session;
+export async function saveAdminUndo(moments) {
+  const {user,config}=await session();if(user.username!=='admin')throw new Error('请使用小窝管家身份。');
+  await write('admin-undo',await seal(config.key,new TextEncoder().encode(JSON.stringify(moments))));
+}
+export async function readAdminUndo() {
+  const {user,config}=await session();if(user.username!=='admin')throw new Error('请使用小窝管家身份。');
+  const bytes=await read('admin-undo');return bytes?JSON.parse(new TextDecoder().decode(await open(config.key,bytes))):[];
+}
 let revision=null;
 export async function loadState() {
   const {config}=await session();const saved=await read('state');

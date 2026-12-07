@@ -1,3 +1,5 @@
+import { renderSignature, creationStamp } from './authorship.js';
+import { renderAdmin, adminOptions, adminSelection, filteredAdminMoments, applyMomentBatch } from './admin.js';
 import { loadState, saveState, exportBackup, importBackup, getSession, uploadMedia, logout } from './store.js';
 import { todayISO, daysTogether, nextOccurrence, daysUntil, formatDate } from './dates.js';
 import { mountCelebrations, openCelebration } from './celebrations.js';
@@ -108,7 +110,7 @@ function countLabel(event) {
   return event.remaining === 0 ? '就是今天' : event.remaining > 0 ? `还有 ${event.remaining} 天` : `已过去 ${Math.abs(event.remaining)} 天`;
 }
 function demoNote() {
-  return `<div class="preview-note">${icon('lock', 13)}<span>已进入我们的小窝 · 记录由两个账号共同保存${state.moments.some((m) => m.id.startsWith('sample-')) ? ' · 初始记录文案为示例，可编辑成真实故事' : ''}。</span><button data-action="settings">设置与备份</button></div>`;
+  return `<div class="preview-note">${icon('lock', 13)}<span>已进入我们的小窝 · 把属于我们的瞬间，好好收藏${state.moments.some((m) => m.id.startsWith('sample-')) ? ' · 初始记录文案为示例，可编辑成真实故事' : ''}。</span><button data-action="settings">设置与备份</button></div>`;
 }
 
 function momentDetails(moment) {
@@ -122,7 +124,7 @@ function momentBody(moment) {
 function momentCard(moment, timeline = false) {
   const photo = moment.photos[0];
   const details = momentDetails(moment);
-  const story = `<div class="moment-content"><div class="moment-meta"><time datetime="${moment.date}">${shortDate(moment.date)}</time><span class="category-tag">${esc(moment.category)}</span></div><h3>${esc(moment.title)}</h3>${momentBody(moment)}${details ? `<div class="moment-details">${details}</div>` : ''}<div class="moment-footer"><span class="moment-author"><span class="author-dot">${esc(state.profile.nameA.slice(0, 1))}</span>我们的生活碎片</span><div class="card-actions">${iconButton('like-moment', 'heart', moment.liked ? '取消珍藏这一刻' : '珍藏这一刻', moment.id, moment.liked ? 'liked' : '')}${iconButton('edit-moment', 'edit', '编辑这条记录', moment.id)}${iconButton('delete-moment', 'trash', '删除这条记录', moment.id)}</div></div></div>`;
+  const story = `<div class="moment-content"><div class="moment-meta"><time datetime="${moment.date}">${shortDate(moment.date)}</time><span class="category-tag">${esc(moment.category)}</span></div><h3>${esc(moment.title)}</h3>${momentBody(moment)}${details ? `<div class="moment-details">${details}</div>` : ''}<div class="moment-footer">${renderSignature(moment)}<div class="card-actions">${iconButton('like-moment', 'heart', moment.liked ? '取消珍藏这一刻' : '珍藏这一刻', moment.id, moment.liked ? 'liked' : '')}${iconButton('edit-moment', 'edit', '编辑这条记录', moment.id)}${iconButton('delete-moment', 'trash', '删除这条记录', moment.id)}</div></div></div>`;
   const collage = photo ? `<div class="timeline-photo-grid photo-count-${Math.min(moment.photos.length, 4)}">${moment.photos.slice(0, 4).map((src, index) => `<button class="timeline-photo" data-action="moment-photos" data-index="${index}" data-id="${esc(moment.id)}" aria-label="查看${esc(moment.title)}的第${index + 1}张照片">${photoImage(src, photoFor(src)?.title || moment.title)}${liveBadge(src)}${index === 3 && moment.photos.length > 4 ? `<span class="more-photos">＋${moment.photos.length - 4}</span>` : ''}</button>`).join('')}</div>` : '';
   const cover = photo ? `<button class="moment-cover" data-action="moment-photos" data-id="${esc(moment.id)}" aria-label="查看${esc(moment.title)}的照片">${photoImage(photo, photoFor(photo)?.title || moment.title)}${liveBadge(photo)}${moment.photos.length > 1 ? `<span class="image-count">${icon('camera', 12)} ${moment.photos.length}</span>` : ''}</button>` : '';
   return `<article id="moment-${esc(moment.id)}" class="moment-card ${timeline ? `timeline-card ${photo ? '' : 'text-only'}` : ''}" data-moment="${esc(moment.id)}">${timeline ? `<div class="timeline-card-layout"><div class="timeline-story">${story}</div>${collage}</div>` : cover + story}</article>`;
@@ -147,6 +149,49 @@ function homePage() {
     <div class="home-content"><section><div class="section-heading"><div><h2>${icon('book', 22)}最近的小日子</h2><p>把日子过成诗，把喜欢写进每一页。</p></div><a class="text-button" href="#moments">所有生活碎片</a></div><div class="moment-grid">${sorted(state.moments).slice(0, 4).map((moment) => momentCard(moment)).join('') || emptyState('故事，从这一刻开始', '今天有什么想和未来的我们分享？', 'new-moment', '写下第一条记录')}</div></section>
     <aside class="home-sidebar"><h2 class="sidebar-heading">${icon('calendar', 21)}值得期待的日子</h2><div class="anniversary-widget">${nextEvent ? `<div class="widget-kicker">${icon('sparkles', 14)}NEXT SPECIAL DAY</div><h3 class="next-event-title">${esc(nextEvent.emoji)} ${esc(nextEvent.title)}</h3><div class="countdown">${nextEvent.remaining === 0 ? '<strong>今天</strong><span>好好庆祝一下吧</span>' : `<span>还有</span><strong>${nextEvent.remaining}</strong><span>天</span>`}</div><time class="event-date" datetime="${nextEvent.next}">${eventDate(nextEvent)} · ${nextEvent.repeat === 'yearly' ? '每年都要一起过' : '我们的小约定'}</time>${events.length > 1 ? '<hr class="widget-divider">' : ''}${events.slice(1, 3).map((event) => `<div class="mini-event"><span class="event-symbol">${esc(event.emoji)}</span><span>${esc(event.title)}<small>${eventDate(event)}</small></span><span class="remaining">${countLabel(event)}</span></div>`).join('')}` : `<p class="field-hint">为下一个特别的日子，留一个位置。</p><button class="text-button" data-action="new-anniversary">添加一个纪念日</button>`}<a class="widget-link" href="#anniversaries">看看我们的纪念日</a></div><div class="note-card"><span class="tape"></span><h3>写给我们的小纸条 <span class="tiny-heart">♡</span></h3><p>不必每一天都特别，<br>和你一起，平凡就很好。</p><small>— 今天也要好好相爱</small></div></aside></div>
     <section class="film-section"><div class="section-heading"><div><h2>${icon('camera', 22)}定格的心动</h2><p>有些瞬间，只看一眼就会微笑。</p></div><a class="text-button" href="#album">打开时光相册</a></div><div class="film-strip">${[...state.photos].filter((p) => ['photo-02', 'photo-05', 'photo-10', 'photo-13'].includes(p.id)).concat(state.photos).filter((p, i, all) => all.findIndex((a) => a.id === p.id) === i).slice(0, 4).map((p) => `<button class="film-photo" data-action="open-photo" data-id="${esc(p.id)}" aria-label="查看${esc(p.title)}">${photoImage(p.src, p.title)}<span>${esc(p.title)}</span></button>`).join('') || emptyState('收藏一张我们的照片', '让喜欢的瞬间，有个可以回来的地方。', 'new-photo', '添加照片')}</div></section>${demoNote()}</div>`;
+}
+
+async function handleAdminAction(button) {
+  if (session?.user.username !== 'admin') throw new Error('请使用 admin 身份进入小窝管家。');
+  const action = button.dataset.action;
+  if (action === 'admin-select-all') {
+    filteredAdminMoments(state).forEach(m => adminSelection.add(m.id)); render(); return;
+  }
+  if (action === 'admin-clear') { adminSelection.clear(); render(); return; }
+  if (action === 'admin-reset') {
+    Object.assign(adminOptions, { search:'', author:'', category:'', from:'', to:'', favorites:false, limit:80 });
+    adminSelection.clear(); render(); return;
+  }
+  if (action === 'admin-more') { adminOptions.limit += 80; render(); return; }
+  const { saveAdminUndo, readAdminUndo } = await import('./store.js');
+  if (!saveAdminUndo) throw new Error('此管理功能需要使用 GitHub Pages 静态版。');
+  button.disabled = true;
+  try {
+    if (action === 'admin-undo') {
+      const deleted = await readAdminUndo();
+      if (!deleted.length) { toast('还没有可以撤销的批量删除'); return; }
+      await commit(next => {
+        const existing = new Set(next.moments.map(m=>m.id));
+        next.moments.push(...deleted.filter(m=>!existing.has(m.id)));
+      }, '最近移走的回忆，已经回到书页里');
+      await saveAdminUndo([]); return;
+    }
+    const operation = action.replace('admin-batch-', '');
+    const ids = state.moments.filter(m=>adminSelection.has(m.id)).map(m=>m.id);
+    if (!ids.length) { toast('先挑选几段想整理的回忆吧'); return; }
+    const generation = stateGeneration;
+    const category = $('#admin-batch-category')?.value;
+    if (operation === 'delete') {
+      if (!await showConfirm(`将这 ${ids.length} 段回忆暂时移走？`, '只删除选中的 Moment，相册里的照片和 Live 都会保留。可撤销最近一次批量删除；再次批量删除会替换这份撤销记录。', `删除 ${ids.length} 条 Moment`)) return;
+      if (generation !== stateGeneration) throw new Error('记录刚有变化，请重新确认后再整理。');
+      await saveAdminUndo(state.moments.filter(m=>ids.includes(m.id)));
+    }
+    await commit(next => {
+      if (generation !== stateGeneration) throw new Error('记录刚有变化，请刷新后重新选择。');
+      applyMomentBatch(next, ids, operation, category);
+    }, `已经整理好 ${ids.length} 段回忆`);
+    adminSelection.clear(); render();
+  } finally { if (button.isConnected) button.disabled = false; }
 }
 
 function pageIntro(english, title, description, action, label) {
@@ -234,9 +279,10 @@ function render() {
     link.classList.toggle('active', link.dataset.route === route);
     if (link.dataset.route === route) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
   });
-  const titles = { home: '我们的小窝', moments: '生活碎片', album: '时光相册', anniversaries: '纪念日', wishes: '心愿清单' };
+  const titles = { admin: '小窝管家', home: '我们的小窝', moments: '生活碎片', album: '时光相册', anniversaries: '纪念日', wishes: '心愿清单' };
   document.title = `${titles[route]} · 恋恋日记`;
-  if (route === 'home') $('#main').innerHTML = homePage();
+  if (route === 'admin') $('#main').innerHTML = renderAdmin(state, session?.user.username);
+  else if (route === 'home') $('#main').innerHTML = homePage();
   else if (route === 'anniversaries') $('#main').innerHTML = anniversariesPage();
   else {
     const intros = {
@@ -251,7 +297,7 @@ function render() {
 function navigate() {
   const hash = location.hash.slice(1);
   if (hash === 'main') return;
-  route = ['home', 'moments', 'album', 'anniversaries', 'wishes'].includes(hash) ? hash : 'home';
+  route = ['home', 'moments', 'album', 'anniversaries', 'wishes', 'admin'].includes(hash) ? hash : 'home';
   render();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -313,7 +359,7 @@ async function compressPhoto(file) {
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.type) && !/\.(hei[cf]|jpe?g|png|webp)$/i.test(file.name)) throw new Error('请选择 JPG、PNG、WebP、HEIC 照片。');
   if (file.size > 20 * 1024 * 1024) throw new Error(`「${file.name}」超过 20 MB，请缩小后添加。`);
   const result = await uploadMedia(file);
-  const photo = { id: uid(), title: file.name.replace(/\.[^.]+$/, '').slice(0, 100) || '我们的照片', date: result.date || todayISO(), dateSource: result.dateSource || 'manual', category: '日常', src: result.src, _pairKey: pairKey(file.name) };
+  const photo = { id: uid(), title: file.name.replace(/\.[^.]+$/, '').slice(0, 100) || '我们的照片', date: result.date || todayISO(), dateSource: result.dateSource || 'manual', category: '日常', src: result.src, ...creationStamp(session.user.username), _pairKey: pairKey(file.name) };
   for (const key of ['width', 'height', 'capturedAt', 'coordinates', 'sourceHash']) if (result[key] !== undefined) photo[key] = result[key];
   return photo;
 }
@@ -394,7 +440,7 @@ async function submitEditor(event) {
       if ((id || type === 'settings') && generation !== stateGeneration) throw new Error('你们的日记刚有了新变化。当前输入已保留，请先复制文字，再关闭编辑重新打开，和最新记录一起整理。');
       const update = (list, entry) => {
         const index = list.findIndex((item) => item.id === id);
-        if (index >= 0) list[index] = { ...list[index], ...entry }; else list.unshift({ id: uid(), ...entry });
+        if (index >= 0) list[index] = { ...list[index], ...entry }; else list.unshift({ id: uid(), ...entry, ...(type === 'moment' ? creationStamp(session.user.username) : {}) });
       };
       if (type === 'moment') {
         for (const photo of attachments) {
@@ -492,6 +538,7 @@ async function downloadBackup() {
 
 async function handleAction(button) {
   const { action, id } = button.dataset;
+  if (action.startsWith('admin-')) { await handleAdminAction(button); return; }
   if (action === 'new-moment') openEditor('moment');
   else if (action === 'new-anniversary') openEditor('anniversary');
   else if (action === 'new-photo') openEditor('photo');
@@ -611,10 +658,19 @@ document.addEventListener('click', (event) => {
 });
 document.addEventListener('submit', (event) => { if (event.target.id === 'editor-form') submitEditor(event); });
 document.addEventListener('input', (event) => {
+  if (event.target.name === 'admin-search' && route === 'admin') {
+    const cursor = event.target.selectionStart; adminOptions.search = event.target.value; adminOptions.limit = 80; adminSelection.clear(); render();
+    const input = $('[name=admin-search]'); input.focus(); if (cursor !== null) input.setSelectionRange(cursor,cursor);
+  }
   if (event.target.name === 'search' && viewOptions[route]) { viewOptions[route].search = event.target.value; $('#collection').innerHTML = collection(); }
   if (event.target.name === 'body' && $('#body-count')) $('#body-count').textContent = `${event.target.value.length} / 10000`;
 });
 document.addEventListener('change', async (event) => {
+  if (route === 'admin' && session?.user.username === 'admin') {
+    if (event.target.dataset.adminSelect) { const id = event.target.dataset.adminSelect; if (event.target.checked) adminSelection.add(id); else adminSelection.delete(id); render(); return; }
+    const field = event.target.name?.replace(/^admin-/, '');
+    if (['author','category','from','to','favorites'].includes(field)) { adminOptions[field] = field === 'favorites' ? event.target.checked : event.target.value; adminOptions.limit = 80; adminSelection.clear(); render(); return; }
+  }
   if (event.target.name === 'date' && event.target.closest('#editor-form')) event.target.dataset.userEdited = 'true';
   const albumFields = { 'album-year': 'year', 'album-location': 'location', 'album-from': 'from', 'album-to': 'to', 'album-sort': 'sort' };
   if (albumFields[event.target.name]) {
@@ -675,6 +731,7 @@ async function init() {
   try {
     session = await getSession();
     $('#session-user').textContent = session.user.username;
+    $('.admin-link').hidden = session.user.username !== 'admin';
     const photos = [];
     thumbnailMap = new Map(photos.filter((p) => p.thumbnail).map((p) => [p.src, p.thumbnail]));
     const example = (id, photoIds, title, body, category) => {

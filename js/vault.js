@@ -1,7 +1,7 @@
 import {decode,encode,importKey,open,derive} from './crypto.js';
 let config;
 export async function unlock(username,password,secret) {
-  if (!['wwb','wsy'].includes(username)) throw new Error('账号或暗号不对，再想想我们的小约定。');
+  if (!['wwb','wsy','admin'].includes(username)) throw new Error('账号或暗号不对，再想想我们的小约定。');
   if (!/^[A-Za-z0-9_-]{43}$/.test(secret)) throw new Error('请先使用专属链接，或粘贴链接中的 43 位钥匙。');
   const meta=await (await fetch('./vault.json',{cache:'no-store'})).json();
   const raw=await derive(password,secret,meta.salt);
@@ -14,7 +14,7 @@ export async function unlock(username,password,secret) {
 }
 export async function session() {
   let data; try { data=JSON.parse(sessionStorage.getItem('welove-session')); }catch{}
-  if (!data || !['wwb','wsy'].includes(data.username)) throw Object.assign(new Error('请先解锁小窝。'),{code:'AUTH_REQUIRED'});
+  if (!data || !['wwb','wsy','admin'].includes(data.username)) throw Object.assign(new Error('请先解锁小窝。'),{code:'AUTH_REQUIRED'});
   if(!config) {
     const key=await importKey(decode(data.raw));
     const response=await fetch('./vault/index.bin'); if(!response.ok)throw new Error('回忆暂时无法下载，请检查网络。');
